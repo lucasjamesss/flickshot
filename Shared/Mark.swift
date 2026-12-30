@@ -7,7 +7,7 @@ import CoreGraphics
 /// All icons are drawn from this one description. Lengths are measured from that corner, y upwards.
 public enum Mark {
     static let width: CGFloat = 60, height: CGFloat = 84, corner: CGFloat = 15, line: CGFloat = 9
-    static let opening: CGFloat = 36, wing: CGFloat = 48, nose: CGFloat = 9, slit: CGFloat = 3.2, rounding: CGFloat = 2.4
+    static let opening: CGFloat = 43, wing: CGFloat = 53, nose: CGFloat = 14, slit: CGFloat = 6, rounding: CGFloat = 2.4
 
     /// - slide: 1 has the plane in its place, 0 has it still inside the phone.
     /// - filled: a solid plane, or only its outline.
