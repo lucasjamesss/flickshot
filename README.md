@@ -57,7 +57,8 @@ Full-Screen Previews must be off on the iPhone (Settings > General > Screen Capt
 ## Limits
 
 - The iPhone thumbnail only leaves the screen to the left. The phone cannot tell where your Mac stands.
-- While the Mac's screen is off nothing is sent. A flick is sent if the screen comes on within two minutes.
+- While the Mac's screen is off the iPhone app is allowed to sleep. A flick from then arrives if the screen comes on
+  within two minutes.
 - With a free Apple ID the iPhone app stops after seven days. Run `tools/install_phone.sh` again to renew it.
 - Do not close Flickshot in the iPhone's app switcher. iOS then stops waking it until you open it again.
 - If a screenshot is saved early for another reason, it counts as a flick. You can change the time limit in the app.

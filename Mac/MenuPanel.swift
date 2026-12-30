@@ -4,6 +4,7 @@ import SwiftUI
 /// The floating window that holds the panel. It hangs under the menu bar icon and closes on a click elsewhere.
 final class MenuPanel: NSPanel {
     private var outsideClicks: Any?
+    private var hiddenAt = Date.distantPast
     private var sizeWatch: NSObjectProtocol?
     private weak var anchor: NSStatusBarButton?
     private let host: NSHostingView<PanelView>
@@ -43,7 +44,12 @@ final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { hide() }
 
-    func toggle(under button: NSStatusBarButton) { isVisible ? hide() : show(under: button) }
+    func toggle(under button: NSStatusBarButton) {
+        if isVisible { return hide() }
+        // The click on the icon can also count as a click elsewhere, which has just closed the panel.
+        guard Date.now.timeIntervalSince(hiddenAt) > 0.25 else { return }
+        show(under: button)
+    }
 
     func show(under button: NSStatusBarButton) {
         anchor = button
@@ -60,6 +66,7 @@ final class MenuPanel: NSPanel {
     }
 
     func hide() {
+        hiddenAt = .now
         orderOut(nil)
         anchor?.highlight(false)
         outsideClicks.map(NSEvent.removeMonitor)

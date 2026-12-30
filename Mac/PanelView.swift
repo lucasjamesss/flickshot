@@ -39,7 +39,7 @@ struct PanelView: View {
             .frame(maxWidth: .infinity).padding(.vertical, 22)
         } else {
             HStack(alignment: .top, spacing: 10) {
-                ForEach(model.shots, id: \.self) { DragPicture(file: $0, box: CGSize(width: 65, height: 139)) }
+                ForEach(model.shots, id: \.self) { DragPicture(file: $0, box: CGSize(width: 65, height: 139), onOpen: model.onDone) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -53,6 +53,7 @@ struct PanelView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text("Install the iPhone app, then scan this\nwith the Camera. Keep it private.")
                 .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Button("Copy") { model.copyCode() }
                 Button("New code") { model.onNewCode() }.help("Unpairs every iPhone that uses this code")
@@ -107,13 +108,16 @@ private struct PillButton: ButtonStyle {
 private struct DragPicture: NSViewRepresentable {
     let file: URL
     let box: CGSize
+    let onOpen: () -> Void
 
     func makeNSView(context: Context) -> Thumbnail {
         let image = ShotShelf.preview(of: file, height: box.height * 2) ?? NSImage(size: box)
         let size = image.size.width > 0 ? image.size : box
         let scale = min(box.width / size.width, box.height / size.height)
-        return Thumbnail(file: file, image: image, size: NSSize(width: size.width * scale, height: size.height * scale),
-                         corner: 7, hasCross: false)
+        let view = Thumbnail(file: file, image: image, size: NSSize(width: size.width * scale, height: size.height * scale),
+                             corner: 7, hasCross: false)
+        view.onOpen = onOpen
+        return view
     }
     func updateNSView(_ view: Thumbnail, context: Context) {}
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: Thumbnail, context: Context) -> CGSize? { nsView.fixedSize }

@@ -63,6 +63,7 @@ final class Corner {
 /// Drag it anywhere, click to open it, or close it with the cross.
 final class Thumbnail: NSView, NSDraggingSource {
     var onClose: () -> Void = {}
+    var onOpen: () -> Void = {}
     let fixedSize: NSSize
     private let file: URL, image: NSImage
     private let hasCross: Bool
@@ -99,7 +100,7 @@ final class Thumbnail: NSView, NSDraggingSource {
 
     override func mouseDown(with event: NSEvent) { pressedAt = event.locationInWindow }
     override func mouseUp(with event: NSEvent) {
-        if pressedAt != nil { NSWorkspace.shared.open(file) }
+        if pressedAt != nil { NSWorkspace.shared.open(file); onOpen() }
         pressedAt = nil
     }
     override func mouseDragged(with event: NSEvent) {
