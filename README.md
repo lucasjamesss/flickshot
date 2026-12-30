@@ -8,6 +8,9 @@ drag into Claude, Cursor or any other app.
 Screenshots you leave alone stay on the phone. There is no account, no server and no cloud: the two apps talk to each
 other over encrypted Bluetooth.
 
+**Status:** version 0.1, new and tried on one iPhone 13 (iOS 26) and one Mac (macOS 26). The first real flick arrived. The
+connection has been made faster since, and that part has not been timed on a phone yet.
+
 ## How it works
 
 iOS gives apps no access to the screenshot thumbnail, so Flickshot does not touch it. It looks at two dates that Photos
