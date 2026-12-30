@@ -45,9 +45,12 @@ can be a free one.
    BUNDLE_PREFIX = com.yourname
    ```
 
-3. Connect the iPhone, unlock it and run `tools/install_phone.sh`.
-4. Open Flickshot on the iPhone and allow full access to photos and Bluetooth.
-5. Click the Flickshot icon in the Mac's menu bar, choose the QR symbol and scan the code with the iPhone's Camera.
+3. Start the Mac app once, so that it has a pairing code.
+4. Connect the iPhone, unlock it and run `tools/install_phone.sh`. It installs the app and pairs it with this Mac.
+5. On the iPhone, allow full access to photos, and Bluetooth.
+
+To pair with another Mac, click the Flickshot icon in its menu bar, choose the QR symbol and scan the code with the
+iPhone's Camera.
 
 Full-Screen Previews must be off on the iPhone (Settings > General > Screen Capture). Otherwise iOS shows no thumbnail.
 

@@ -21,7 +21,7 @@ struct HomeView: View {
             .navigationTitle("Flickshot")
         }
         .tint(.primary)
-        .onChange(of: phase) { if phase == .active { model.refresh() } }
+        .onChange(of: phase, initial: true) { if phase == .active { model.appear() } }
         .alert("Pair with this Mac?", isPresented: Binding(get: { model.offered != nil }, set: { if !$0 { model.offered = nil } })) {
             Button("Pair") { model.acceptOffer() }
             Button("Cancel", role: .cancel) { model.offered = nil }

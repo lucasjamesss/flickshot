@@ -30,6 +30,13 @@ final class PhoneModel: ObservableObject {
         let limit = UserDefaults.standard.object(forKey: "limit") as? Double ?? FlickRule.defaultLimit
         self.limit = limit
         watcher = ScreenshotWatcher(rule: FlickRule(limit: limit))
+        // tools/install_phone.sh starts the app with the code of the Mac it was built on. Only a computer that this
+        // iPhone trusts for development can pass arguments, so this needs no question. Links do ask first.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let at = arguments.firstIndex(of: "--pair"), at + 1 < arguments.count,
+           let given = URL(string: arguments[at + 1]).flatMap(Pairing.init(url:)), given != store.load() {
+            try? store.save(given)
+        }
         let pairing = store.load()
         isPaired = pairing != nil
 
@@ -40,6 +47,12 @@ final class PhoneModel: ObservableObject {
         watcher.onChange = { [weak self] in self?.refresh() }
         if let pairing { link.start(pairing) }
         if access == .authorized { watcher.start(); refresh() }
+    }
+
+    /// Called whenever the app comes to the front. Asks for photos by itself once a Mac is paired.
+    func appear() {
+        refresh()
+        if isPaired, access == .notDetermined { askForPhotos() }
     }
 
     func refresh() {
@@ -67,7 +80,7 @@ final class PhoneModel: ObservableObject {
             isPaired = true
             link.start(pairing)
             if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized { watcher.start() }
-            refresh()
+            appear()
         } catch { logger.error("cannot save the pairing: \(error.localizedDescription, privacy: .public)") }
     }
 
