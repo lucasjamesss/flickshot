@@ -11,10 +11,10 @@ final class Receiver: NSObject, CBPeripheralManagerDelegate {
 
         var text: String {
             switch self {
-            case .waiting: "Waiting for iPhone"
-            case .connected: "iPhone connected"
+            case .waiting: "Not connected"
+            case .connected: "Connected"
             case .bluetoothOff: "Bluetooth is off"
-            case .notAllowed: "Allow Bluetooth in System Settings > Privacy"
+            case .notAllowed: "Allow Bluetooth in Settings"
             case .failed(let why): "Bluetooth problem: \(why)"
             }
         }

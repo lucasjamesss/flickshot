@@ -15,12 +15,12 @@ struct HomeView: View {
                     Section { timing } footer: {
                         Text("Raise this if a flick is not sent. Lower it if a screenshot you left alone is sent.")
                     }
-                    Section { Button("Unpair this Mac", role: .destructive) { model.unpair() } }
+                    Section { Button("Unpair this Mac") { model.unpair() } }
                 }
             }
             .navigationTitle("Flickshot")
         }
-        .tint(.orange)
+        .tint(.primary)
         .onChange(of: phase) { if phase == .active { model.refresh() } }
         .alert("Pair with this Mac?", isPresented: Binding(get: { model.offered != nil }, set: { if !$0 { model.offered = nil } })) {
             Button("Pair") { model.acceptOffer() }
@@ -49,7 +49,7 @@ struct HomeView: View {
         } else {
             switch model.state {
             case .connected:
-                Label("Connected to your Mac", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(.green)
+                Label("Connected to your Mac", systemImage: "checkmark").font(.headline)
                 Text("Take a screenshot and flick its thumbnail off the screen. Leave Flickshot open in the background.")
                     .foregroundStyle(.secondary)
             case .searching:
@@ -70,7 +70,6 @@ struct HomeView: View {
                 Miniature(asset: seen.asset)
                 VStack(alignment: .leading) {
                     Text(model.delivered.contains(seen.id) ? "Sent" : seen.flicked ? "Flicked" : "Left alone")
-                        .foregroundStyle(model.delivered.contains(seen.id) ? .green : .primary)
                     Text("Popup was up for \(max(0, seen.held), format: .number.precision(.fractionLength(1))) s")
                         .font(.footnote).foregroundStyle(.secondary)
                 }

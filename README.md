@@ -1,5 +1,7 @@
 # Flickshot
 
+<img src="docs/panel.png" width="290" align="right" alt="The Flickshot panel with the last three screenshots">
+
 Take a screenshot on your iPhone, flick its thumbnail off the screen, and it flies into the corner of your Mac, ready to
 drag into any app.
 
@@ -45,13 +47,14 @@ can be a free one.
 
 3. Connect the iPhone, unlock it and run `tools/install_phone.sh`.
 4. Open Flickshot on the iPhone and allow full access to photos and Bluetooth.
-5. Point the iPhone's Camera at the QR code that the Mac app shows.
+5. Click the Flickshot icon in the Mac's menu bar, choose the QR symbol and scan the code with the iPhone's Camera.
 
 Full-Screen Previews must be off on the iPhone (Settings > General > Screen Capture). Otherwise iOS shows no thumbnail.
 
 ## Limits
 
 - The iPhone thumbnail only leaves the screen to the left. The phone cannot tell where your Mac stands.
+- While the Mac's screen is off nothing is sent. A flick is sent if the screen comes on within two minutes.
 - With a free Apple ID the iPhone app stops after seven days. Run `tools/install_phone.sh` again to renew it.
 - Do not close Flickshot in the iPhone's app switcher. iOS then stops waking it until you open it again.
 - If a screenshot is saved early for another reason, it counts as a flick. You can change the time limit in the app.
@@ -60,5 +63,7 @@ Full-Screen Previews must be off on the iPhone (Settings > General > Screen Capt
 
 `swift test` runs the tests of the shared code. `tools/make_project.py` writes the Xcode project and
 `tools/make_icon.swift` draws the icon.
+
+The quiet look of the Mac app was inspired by [Insomnia](https://github.com/krishhgg/Insomnia).
 
 MIT licence.

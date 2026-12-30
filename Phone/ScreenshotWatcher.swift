@@ -88,7 +88,7 @@ final class ScreenshotWatcher: NSObject, PHPhotoLibraryChangeObserver {
             }
             DispatchQueue.global(qos: .userInitiated).async {
                 let small = Self.compressed(data)
-                let shot = Shot(info: .init(id: UUID(), taken: taken, sent: .now, format: small.format), picture: small.data)
+                let shot = Shot(info: .init(id: Self.shotID(for: asset), taken: taken, sent: .now, format: small.format), picture: small.data)
                 DispatchQueue.main.async {
                     logger.notice("sending \(small.data.count) bytes instead of \(data.count)")
                     self.onFlick(Flick(assetID: asset.localIdentifier, shot: shot))
@@ -98,6 +98,9 @@ final class ScreenshotWatcher: NSObject, PHPhotoLibraryChangeObserver {
             }
         }
     }
+
+    /// The same screenshot always gets the same ID, so the Mac can refuse a copy if iOS restarted this app meanwhile.
+    static func shotID(for asset: PHAsset) -> UUID { UUID(uuidString: String(asset.localIdentifier.prefix(36))) ?? UUID() }
 
     /// Bluetooth is slow, so the picture goes as HEIC, or as JPEG when iOS refuses HEIC in the background.
     static func compressed(_ original: Data) -> (data: Data, format: String) {

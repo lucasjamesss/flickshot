@@ -19,6 +19,11 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var channel: FrameChannel?
     private var opening = false
     private var waiting: [Flick] = []
+    /// Shots already written to the open channel; the others still have to be.
+    private var written: Set<UUID> = []
+    /// Closes a channel on which nothing was confirmed for this long, so the shots can go again.
+    private static let patience: TimeInterval = 40
+    private var watchdog: Timer?
     private var knownMac: UUID? {
         get { UserDefaults.standard.string(forKey: "mac").flatMap(UUID.init) }
         set { UserDefaults.standard.set(newValue?.uuidString, forKey: "mac") }
@@ -54,17 +59,36 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     private func flush() {
         waiting.removeAll { Date.now.timeIntervalSince($0.shot.info.sent) > 120 }
-        guard !waiting.isEmpty, let mac, mac.state == .connected, let psm, channel == nil, !opening else { return }
+        guard !waiting.isEmpty else { return }
+        if channel != nil { return write() }
+        guard let mac, mac.state == .connected, let psm, !opening else { return }
         opening = true
         mac.openL2CAPChannel(psm)
+    }
+
+    /// Puts every shot that is not on its way yet into the open channel.
+    private func write() {
+        guard let channel, let pairing else { return }
+        for flick in waiting where !written.contains(flick.shot.info.id) {
+            guard let data = try? flick.shot.sealed(with: pairing.toMac) else { continue }
+            written.insert(flick.shot.info.id)
+            channel.send(data)
+            expectReceipt()
+        }
+    }
+
+    private func expectReceipt() {
+        watchdog?.invalidate()
+        watchdog = Timer.scheduledTimer(withTimeInterval: Self.patience, repeats: false) { [weak self] _ in
+            logger.error("no receipt in time; starting a new channel")
+            self?.channel?.close()
+        }
     }
 
     private func reset() {
         psm = nil
         opening = false
-        let old = channel
-        channel = nil
-        old?.close()
+        channel?.close()
     }
 
     /// Goes back to the Mac used last. If that fails, looks for one that offers our service.
@@ -172,7 +196,10 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         channel = frames
         frames.onClose = { [weak self, weak frames] in
             // Anything without a receipt goes again with the next beacon.
-            if let self, self.channel === frames { self.channel = nil }
+            guard let self, self.channel === frames else { return }
+            self.channel = nil
+            self.written = []
+            self.watchdog?.invalidate()
         }
         frames.onFrame = { [weak self] data in
             guard let self, let id = try? Receipt.open(data, key: pairing.toPhone),
@@ -181,10 +208,8 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             logger.notice("delivered in \(Date.now.timeIntervalSince(done.shot.info.sent), format: .fixed(precision: 1)) s")
             self.onDelivered(done.assetID)
             // A closed channel frees the radio; the next flick opens a new one.
-            if self.waiting.isEmpty { self.channel?.close() }
+            if self.waiting.isEmpty { self.channel?.close() } else { self.expectReceipt() }
         }
-        for flick in waiting {
-            if let data = try? flick.shot.sealed(with: pairing.toMac) { frames.send(data) }
-        }
+        write()
     }
 }

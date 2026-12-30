@@ -63,18 +63,20 @@ final class Corner {
 /// Drag it anywhere, click to open it, or close it with the cross.
 final class Thumbnail: NSView, NSDraggingSource {
     var onClose: () -> Void = {}
+    let fixedSize: NSSize
     private let file: URL, image: NSImage
+    private let hasCross: Bool
     private let cross = NSButton()
     private var pressedAt: NSPoint?
 
-    init(file: URL, image: NSImage, size: NSSize) {
-        self.file = file; self.image = image
+    init(file: URL, image: NSImage, size: NSSize, corner: CGFloat = 10, hasCross: Bool = true) {
+        self.file = file; self.image = image; self.hasCross = hasCross; fixedSize = size
         super.init(frame: NSRect(origin: .zero, size: size))
         wantsLayer = true
-        layer?.cornerRadius = 10
+        layer?.cornerRadius = corner
         layer?.masksToBounds = true
         layer?.borderWidth = 1
-        layer?.borderColor = NSColor.white.withAlphaComponent(0.35).cgColor
+        layer?.borderColor = NSColor.gray.withAlphaComponent(0.35).cgColor
         toolTip = "Drag it anywhere. Click to open."
         cross.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "Close")?
             .withSymbolConfiguration(.init(pointSize: 18, weight: .bold)
@@ -92,7 +94,7 @@ final class Thumbnail: NSView, NSDraggingSource {
     @objc private func close() { onClose() }
     override func draw(_ dirty: NSRect) { image.draw(in: bounds) }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseEntered(with event: NSEvent) { cross.isHidden = false }
+    override func mouseEntered(with event: NSEvent) { cross.isHidden = !hasCross }
     override func mouseExited(with event: NSEvent) { cross.isHidden = true }
 
     override func mouseDown(with event: NSEvent) { pressedAt = event.locationInWindow }
@@ -109,11 +111,16 @@ final class Thumbnail: NSView, NSDraggingSource {
         beginDraggingSession(with: [item], event: event, source: self)
     }
 
+    /// In the corner the whole window fades; in the panel only this picture.
+    private func fade(to alpha: CGFloat) {
+        if hasCross { window?.alphaValue = alpha } else { alphaValue = alpha }
+    }
+
     // Copy only, so a drop can never move the file away.
     func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation { .copy }
-    func draggingSession(_ s: NSDraggingSession, willBeginAt p: NSPoint) { window?.alphaValue = 0.3 }
+    func draggingSession(_ s: NSDraggingSession, willBeginAt p: NSPoint) { fade(to: 0.3) }
     func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) {
-        window?.alphaValue = 1
+        fade(to: 1)
         if operation != [] { onClose() }
     }
 }

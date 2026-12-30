@@ -27,11 +27,19 @@ struct ShotShelf {
         }
     }
 
-    var newest: URL? {
-        let key = URLResourceKey.creationDateKey
-        return (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [key]))?
-            .filter { $0.pathExtension == "png" }
-            .max { date($0) < date($1) }
+    /// The stored screenshots, newest first.
+    func latest(_ count: Int) -> [URL] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        return Array(files.filter { $0.pathExtension == "png" }.sorted { date($0) > date($1) }.prefix(count))
+    }
+
+    /// A small version for the panel, read without loading the whole picture.
+    static func preview(of file: URL, height: CGFloat) -> NSImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: height * 1.5,
+              ] as CFDictionary) else { return nil }
+        return NSImage(cgImage: image, size: .zero)
     }
 
     private func date(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }

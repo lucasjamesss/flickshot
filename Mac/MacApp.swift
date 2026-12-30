@@ -9,92 +9,109 @@ final class MacApp: NSObject, NSApplicationDelegate {
     private let store = PairingStore()
     private let shelf = ShotShelf(folder: URL.picturesDirectory.appendingPathComponent("Flickshot"))
     private let corner = Corner()
+    private var model: PanelModel!
+    private var panel: MenuPanel!
     private var receiver: Receiver!
-    private var pairWindow: PairWindow?
     private var statusItem: NSStatusItem!
     private var activity: NSObjectProtocol?
-    private let stateItem = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
         // Without this macOS slows timers down and may quit an app that has no window.
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep, .automaticTerminationDisabled],
             reason: "Waiting for screenshots")
-        buildMenu()
 
         let known = store.load()
         let pairing = known ?? Pairing()
         if known == nil { save(pairing) }
+        model = PanelModel(pairing: pairing)
+        model.shots = shelf.latest(3)
+        model.onMore = { [weak self] in self?.showMenu() }
+        model.onOpenFolder = { [weak self] in self?.openFolder() }
+        model.onDone = { [weak self] in self?.panel.hide() }
+        model.onNewCode = { [weak self] in self?.useNewCode() }
+        panel = MenuPanel(model: model)
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = .mark(size: 18, filled: false)
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(togglePanel)
+        statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+
         receiver = Receiver(pairing: pairing)
         receiver.onState = { [weak self] state in self?.show(state) }
-        receiver.onShot = { [weak self] shot in
-            guard let self, let file = self.shelf.keep(shot) else { return false }
-            self.corner.show(file)
-            return true
-        }
+        receiver.onShot = { [weak self] shot in self?.accept(shot) ?? false }
         receiver.start()
-        if known == nil { pair() }
+    }
+
+    private func accept(_ shot: Shot) -> Bool {
+        guard let file = shelf.keep(shot) else { return false }
+        corner.show(file)
+        model.shots = shelf.latest(3)
+        slideTile()
+        return true
+    }
+
+    private func show(_ state: Receiver.State) {
+        logger.notice("state: \(state.text, privacy: .public)")
+        if state == .connected { model.page = .home }
+        model.state = state
+        // A solid tile means connected, an outline means not.
+        statusItem.button?.image = .mark(size: 18, filled: state == .connected)
+    }
+
+    /// The tile in the menu bar icon slides out of its phone once, as the screenshot just did.
+    private func slideTile() {
+        let steps = 14
+        for step in 0...steps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 0.025) { [weak self] in
+                guard let self else { return }
+                let rest = 1 - CGFloat(step) / CGFloat(steps)
+                self.statusItem.button?.image = .mark(size: 18, slide: 1 - rest * rest, filled: self.model.state == .connected || step < steps)
+            }
+        }
     }
 
     private func save(_ pairing: Pairing) {
         do { try store.save(pairing) } catch { logger.error("cannot save the pairing: \(error.localizedDescription, privacy: .public)") }
     }
 
-    private func buildMenu() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "iphone.and.arrow.forward", accessibilityDescription: "Flickshot")
-        let menu = NSMenu()
-        menu.addItem(stateItem)
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Show Last Screenshot", action: #selector(showLast), keyEquivalent: "")
-        menu.addItem(withTitle: "Open Folder", action: #selector(openFolder), keyEquivalent: "")
-        menu.addItem(withTitle: "Pair iPhone…", action: #selector(pair), keyEquivalent: "")
-        menu.addItem(.separator())
-        menu.addItem(loginItem)
-        menu.addItem(withTitle: "Quit Flickshot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        for item in menu.items where item !== stateItem && item.action != #selector(NSApplication.terminate(_:)) {
-            item.target = self
-        }
-        statusItem.menu = menu
-        refreshLogin()
+    private func useNewCode() {
+        let fresh = Pairing()
+        save(fresh)
+        receiver.use(fresh)
+        model.pairing = fresh
     }
 
-    private func show(_ state: Receiver.State) {
-        logger.notice("state: \(state.text, privacy: .public)")
-        stateItem.title = state.text
-        statusItem.button?.appearsDisabled = state != .connected
-        if state == .connected { pairWindow?.close() }
-    }
-
-    @objc private func showLast() { shelf.newest.map(corner.show) }
-    @objc private func openFolder() {
+    private func openFolder() {
         try? FileManager.default.createDirectory(at: shelf.folder, withIntermediateDirectories: true)
         NSWorkspace.shared.open(shelf.folder)
     }
 
-    @objc private func pair() {
-        let window = pairWindow ?? PairWindow()
-        window.onNewCode = { [weak self, weak window] in
-            guard let self else { return }
-            let fresh = Pairing()
-            self.save(fresh)
-            self.receiver.use(fresh)
-            window?.show(fresh)
-        }
-        pairWindow = window
-        window.show(receiver.pairing)
-        NSApp.activate()
-        window.center()
-        window.makeKeyAndOrderFront(nil)
+    private func showMenu() {
+        let menu = NSMenu()
+        let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(withTitle: "Quit Flickshot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
-    private func refreshLogin() { loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off }
     @objc private func toggleLogin() {
         do {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
             else { try SMAppService.mainApp.register() }
         } catch { logger.error("login item: \(error.localizedDescription, privacy: .public)") }
-        refreshLogin()
+    }
+
+    @objc private func togglePanel() {
+        guard let button = statusItem.button else { return }
+        // A right click goes straight to the menu.
+        if NSApp.currentEvent?.type == .rightMouseDown { panel.hide(); return showMenu() }
+        if !panel.isVisible {
+            model.shots = shelf.latest(3)
+            model.page = .home
+        }
+        panel.toggle(under: button)
     }
 }
