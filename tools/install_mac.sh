@@ -8,4 +8,4 @@ pkill -x Flickshot || true
 mkdir -p ~/Applications
 ditto build/mac/Release/Flickshot.app ~/Applications/Flickshot.app
 open ~/Applications/Flickshot.app
-echo "Flickshot is running. Look for the iPhone symbol in the menu bar."
+echo "Flickshot is running. Look for the F in the menu bar."

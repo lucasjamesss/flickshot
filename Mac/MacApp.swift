@@ -75,7 +75,7 @@ final class MacApp: NSObject, NSApplicationDelegate {
         statusItem.button?.image = .mark(size: 18, filled: state == .connected)
     }
 
-    /// The tile in the menu bar icon slides out of its phone once, as the screenshot just did.
+    /// The tile in the menu bar icon flies in once, as the screenshot just did.
     private func slideTile() {
         let steps = 14
         for step in 0...steps {

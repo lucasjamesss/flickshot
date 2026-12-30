@@ -1,9 +1,9 @@
-# Flickshot
+# <img src="docs/icon.png" width="44" align="top" alt=""> Flickshot
 
 <img src="docs/panel.png" width="290" align="right" alt="The Flickshot panel with the last three screenshots">
 
 Take a screenshot on your iPhone, flick its thumbnail off the screen, and it flies into the corner of your Mac, ready to
-drag into any app.
+drag into Claude, Cursor or any other app.
 
 Screenshots you leave alone stay on the phone. There is no account, no server and no cloud: the two apps talk to each
 other over encrypted Bluetooth.
@@ -28,31 +28,27 @@ flick → saved early → Flickshot sees the short gap ──▶  thumbnail in t
 
 ## Install
 
-You need a Mac with macOS 14 or later, an iPhone with iOS 26 or later, and Xcode 26 for the iPhone app.
+**Let your coding agent do it.** Paste this into Claude Code or Codex:
 
-**Mac.** Download `Flickshot-Mac.zip` from [Releases](../../releases) and move the app to Applications. It is not notarized
-by Apple, so macOS blocks it the first time: open System Settings > Privacy & Security and choose Open Anyway. Or build it
-yourself with `tools/install_mac.sh`.
+> Set up https://github.com/lucasjamesss/flickshot for me. Follow INSTALL.md in it.
 
-**iPhone.** Apple allows no plain download of iPhone apps, so you build this one with Xcode and your own Apple ID, which
-can be a free one.
+**Or do it yourself.** This installs the Mac app (macOS 14 or later):
 
-1. Clone this repository and add your Apple ID in Xcode > Settings > Accounts.
-2. Create `Config/Local.xcconfig` with your team ID and a prefix of your own:
+```sh
+curl -fsSL https://raw.githubusercontent.com/lucasjamesss/flickshot/main/install.sh | zsh
+```
 
-   ```
-   DEVELOPMENT_TEAM = ABCDE12345
-   BUNDLE_PREFIX = com.yourname
-   ```
+### iPhone
 
-3. Start the Mac app once, so that it has a pairing code.
-4. Connect the iPhone, unlock it and run `tools/install_phone.sh`. It installs the app and pairs it with this Mac.
-5. On the iPhone, allow full access to photos, and Bluetooth.
+Apple allows no plain download of iPhone apps outside the App Store, so there are two ways. Both need iOS 26 and a free Apple ID.
 
-To pair with another Mac, click the Flickshot icon in its menu bar, choose the QR symbol and scan the code with the
-iPhone's Camera.
+- **With Xcode.** Connect and unlock the iPhone, then run the line above with ` -s -- --iphone` at the end. It builds the app,
+  installs it and pairs it with your Mac.
+- **Without Xcode.** Install [Flickshot-iPhone.ipa](../../releases/latest) with a sideloading app such as AltStore. Then click the
+  F in the Mac's menu bar, choose the QR symbol and scan the code with the iPhone's Camera.
 
-Full-Screen Previews must be off on the iPhone (Settings > General > Screen Capture). Otherwise iOS shows no thumbnail.
+On the iPhone, allow full access to photos, and Bluetooth. Full-Screen Previews must be off (Settings > General > Screen Capture),
+otherwise iOS shows no thumbnail.
 
 ## Limits
 

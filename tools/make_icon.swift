@@ -12,13 +12,12 @@ enum MakeIcon {
         let margin = mac ? side * 100 / 1024 : 0
         let box = CGRect(x: margin, y: margin, width: side - 2 * margin, height: side - 2 * margin)
         let corner = mac ? box.width * 0.2257 : 0
-        context.setFillColor(CGColor(srgbRed: 0.11, green: 0.11, blue: 0.115, alpha: 1))
+        context.setFillColor(CGColor(srgbRed: 0.155, green: 0.165, blue: 0.175, alpha: 1))
         context.addPath(CGPath(roundedRect: box, cornerWidth: corner, cornerHeight: corner, transform: nil))
         context.fillPath()
-        let mark = box.width * 0.56
-        // The tile sticks out on the left, so the mark sits a little to the right of the middle to look centred.
-        Mark.draw(in: context, box: CGRect(x: box.midX - mark / 2 + box.width * 0.015, y: box.midY - mark / 2, width: mark, height: mark),
-                  color: CGColor(srgbRed: 0.95, green: 0.95, blue: 0.94, alpha: 1))
+        let mark = box.width * 0.52
+        Mark.draw(in: context, box: CGRect(x: box.midX - mark / 2, y: box.midY - mark / 2, width: mark, height: mark),
+                  color: CGColor(srgbRed: 0.90, green: 0.89, blue: 0.86, alpha: 1))
         return NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
     }
 
