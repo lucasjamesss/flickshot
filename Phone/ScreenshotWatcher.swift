@@ -88,7 +88,7 @@ final class ScreenshotWatcher: NSObject, PHPhotoLibraryChangeObserver {
             }
             DispatchQueue.global(qos: .userInitiated).async {
                 let small = Self.compressed(data)
-                let shot = Shot(info: .init(id: Self.shotID(for: asset), taken: taken, sent: .now, format: small.format), picture: small.data)
+                let shot = Shot(info: .init(id: Self.shotID(for: asset), taken: taken, saved: asset.addedDate, sent: .now, format: small.format), picture: small.data)
                 DispatchQueue.main.async {
                     logger.notice("sending \(small.data.count) bytes instead of \(data.count)")
                     self.onFlick(Flick(assetID: asset.localIdentifier, shot: shot))
@@ -109,7 +109,7 @@ final class ScreenshotWatcher: NSObject, PHPhotoLibraryChangeObserver {
         for type in [UTType.heic, .jpeg] {
             let out = NSMutableData()
             guard let to = CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil) else { continue }
-            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: 0.6] as CFDictionary)
             if CGImageDestinationFinalize(to), out.length > 0, out.length < original.count {
                 return (out as Data, type.preferredFilenameExtension ?? "jpg")
             }

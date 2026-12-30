@@ -59,8 +59,8 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     private func flush() {
         waiting.removeAll { Date.now.timeIntervalSince($0.shot.info.sent) > 120 }
-        guard !waiting.isEmpty else { return }
         if channel != nil { return write() }
+        // Opened before there is anything to send, because opening takes time too.
         guard let mac, mac.state == .connected, let psm, !opening else { return }
         opening = true
         mac.openL2CAPChannel(psm)
@@ -132,6 +132,8 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
         central.stopScan()
+        if peripheral == mac, peripheral.state == .connected { return centralManager(central, didConnect: peripheral) }
+        if let mac, mac != peripheral { central.cancelPeripheralConnection(mac) }
         connect(peripheral)
     }
 
@@ -155,11 +157,12 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == serviceID }) else {
-            // The Mac is near but Flickshot is not running there. Wait for it to advertise.
-            knownMac = nil
-            central?.cancelPeripheralConnection(peripheral)
+            // The Mac is near but Flickshot is not running there. Stay connected, because then iOS reports at once when
+            // it starts. Searching goes on as well, in case this is the wrong Mac.
+            if let serviceID { central?.scanForPeripherals(withServices: [serviceID]) }
             return
         }
+        central?.stopScan()
         peripheral.discoverCharacteristics([Self.beaconID], for: service)
     }
 
@@ -180,7 +183,9 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidated: [CBService]) {
-        guard let serviceID, invalidated.contains(where: { $0.uuid == serviceID }) else { return }
+        guard let serviceID else { return }
+        // The list names only services that went away. Without a beacon any change can mean that ours came back.
+        guard psm == nil || invalidated.contains(where: { $0.uuid == serviceID }) else { return }
         reset()
         onState(.searching)
         peripheral.discoverServices([serviceID])
@@ -207,8 +212,7 @@ final class MacLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             let done = self.waiting.remove(at: index)
             logger.notice("delivered in \(Date.now.timeIntervalSince(done.shot.info.sent), format: .fixed(precision: 1)) s")
             self.onDelivered(done.assetID)
-            // A closed channel frees the radio; the next flick opens a new one.
-            if self.waiting.isEmpty { self.channel?.close() } else { self.expectReceipt() }
+            if self.waiting.isEmpty { self.watchdog?.invalidate() } else { self.expectReceipt() }
         }
         write()
     }

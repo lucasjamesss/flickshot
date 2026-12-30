@@ -24,8 +24,8 @@ final class Receiver: NSObject, CBPeripheralManagerDelegate {
     private static let beaconPause: TimeInterval = 4
 
     var onState: (State) -> Void = { _ in }
-    /// Returns true once the screenshot is safely stored.
-    var onShot: (Shot) -> Bool = { _ in false }
+    /// Has to answer true once the screenshot is safely stored, or false if that failed.
+    var onShot: (Shot, @escaping (Bool) -> Void) -> Void = { _, answer in answer(false) }
     private(set) var pairing: Pairing
 
     private var manager: CBPeripheralManager!
@@ -115,6 +115,8 @@ final class Receiver: NSObject, CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_ manager: CBPeripheralManager, central: CBCentral, didSubscribeTo c: CBCharacteristic) {
+        // Without this a background app on the iPhone gets a slow connection, and a picture takes many seconds.
+        manager.setDesiredConnectionLatency(.low, for: central)
         onState(.connected)
         sendBeacon()
     }
@@ -144,12 +146,21 @@ final class Receiver: NSObject, CBPeripheralManagerDelegate {
         }
         switch replay.check(shot.info, now: .now) {
         case .stale: return logger.error("refused an old message")
+        case .repeated: confirm(shot, on: channel)   // the receipt got lost, so send it again
         case .new:
-            let seconds = Date.now.timeIntervalSince(shot.info.sent)
-            logger.notice("received \(shot.picture.count) bytes, \(seconds, format: .fixed(precision: 1)) s after sending")
-            guard onShot(shot) else { return replay.forget(shot.info.id) }
-        case .repeated: break   // the receipt got lost, so send it again
+            let sent = Date.now.timeIntervalSince(shot.info.sent), flicked = Date.now.timeIntervalSince(shot.info.saved ?? shot.info.sent)
+            logger.notice("""
+                received \(shot.picture.count) bytes, \(sent, format: .fixed(precision: 1)) s after sending, \
+                \(flicked, format: .fixed(precision: 1)) s after the flick
+                """)
+            onShot(shot) { [weak self, weak channel] stored in
+                guard let self else { return }
+                if stored { channel.map { self.confirm(shot, on: $0) } } else { self.replay.forget(shot.info.id) }
+            }
         }
+    }
+
+    private func confirm(_ shot: Shot, on channel: FrameChannel) {
         if let receipt = try? Receipt.sealed(for: shot.info.id, with: pairing.toPhone) { channel.send(receipt) }
     }
 }

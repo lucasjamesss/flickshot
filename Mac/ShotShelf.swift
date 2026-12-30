@@ -6,24 +6,24 @@ import UniformTypeIdentifiers
 struct ShotShelf {
     let folder: URL
 
-    func keep(_ shot: Shot) -> URL? {
+    /// Slow: converts and writes the whole picture. Not for the main thread.
+    func keep(_ shot: Shot, as file: URL) -> Bool {
         let data = NSMutableData()
         guard let source = CGImageSourceCreateWithData(shot.picture as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
               let out = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
             logger.error("the picture cannot be read")
-            return nil
+            return false
         }
         CGImageDestinationAddImage(out, image, nil)
-        guard CGImageDestinationFinalize(out) else { return nil }
+        guard CGImageDestinationFinalize(out) else { return false }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let file = freeName(for: shot.info.taken)
             try data.write(to: file, options: .atomic)
-            return file
+            return true
         } catch {
             logger.error("cannot store the picture: \(error.localizedDescription, privacy: .public)")
-            return nil
+            return false
         }
     }
 
@@ -35,8 +35,14 @@ struct ShotShelf {
 
     /// A small version for the panel, read without loading the whole picture.
     static func preview(of file: URL, height: CGFloat) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+        CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { preview(of: $0, height: height) }
+    }
+    static func preview(of picture: Data, height: CGFloat) -> NSImage? {
+        CGImageSourceCreateWithData(picture as CFData, nil).flatMap { preview(of: $0, height: height) }
+    }
+
+    private static func preview(of source: CGImageSource, height: CGFloat) -> NSImage? {
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: height * 1.5,
               ] as CFDictionary) else { return nil }
         return NSImage(cgImage: image, size: .zero)
@@ -44,7 +50,7 @@ struct ShotShelf {
 
     private func date(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
 
-    private func freeName(for taken: Date) -> URL {
+    func freeName(for taken: Date) -> URL {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"

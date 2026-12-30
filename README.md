@@ -21,7 +21,7 @@ flick → saved early → Flickshot sees the short gap ──▶  thumbnail in t
 ```
 
 - **Awake in the background.** The Mac sends a small Bluetooth signal every four seconds, which keeps the iPhone app
-  running so it notices a new screenshot.
+  running so it notices a new screenshot. A channel for the pictures stays open, so nothing has to be set up first.
 - **Private.** The Mac makes a 256-bit key and shows it as a QR code. Every picture is encrypted with a key derived from it
   (HKDF, ChaCha20-Poly1305). Old or repeated messages are refused.
 - **Small.** About 1,300 lines of Swift, no dependencies.

@@ -9,6 +9,8 @@ final class MacApp: NSObject, NSApplicationDelegate {
     private let store = PairingStore()
     private let shelf = ShotShelf(folder: URL.picturesDirectory.appendingPathComponent("Flickshot"))
     private let corner = Corner()
+    /// One picture after the other, off the main thread, so the slide-in never stutters.
+    private let work = DispatchQueue(label: "flickshot.pictures", qos: .userInteractive)
     private var model: PanelModel!
     private var panel: MenuPanel!
     private var receiver: Receiver!
@@ -40,16 +42,29 @@ final class MacApp: NSObject, NSApplicationDelegate {
 
         receiver = Receiver(pairing: pairing)
         receiver.onState = { [weak self] state in self?.show(state) }
-        receiver.onShot = { [weak self] shot in self?.accept(shot) ?? false }
+        receiver.onShot = { [weak self] shot, answer in self?.accept(shot, answer) }
         receiver.start()
     }
 
-    private func accept(_ shot: Shot) -> Bool {
-        guard let file = shelf.keep(shot) else { return false }
-        corner.show(file)
-        model.shots = shelf.latest(3)
-        slideTile()
-        return true
+    /// Shows a small version at once and stores the whole picture meanwhile.
+    private func accept(_ shot: Shot, _ answer: @escaping (Bool) -> Void) {
+        work.async { [self] in
+            let file = shelf.freeName(for: shot.info.taken)
+            guard let preview = ShotShelf.preview(of: shot.picture, height: Corner.box.height * 2) else {
+                logger.error("the picture cannot be read")
+                return DispatchQueue.main.async { answer(false) }
+            }
+            DispatchQueue.main.async { [self] in
+                corner.show(file, preview)
+                slideTile()
+            }
+            let stored = shelf.keep(shot, as: file)
+            let shots = shelf.latest(3)
+            DispatchQueue.main.async { [self] in
+                if stored { model.shots = shots } else { corner.remove(file) }
+                answer(stored)
+            }
+        }
     }
 
     private func show(_ state: Receiver.State) {

@@ -6,12 +6,14 @@ public struct Shot: Equatable {
     public struct Info: Codable, Equatable {
         public var id: UUID
         public var taken: Date
+        /// When the thumbnail went away, which is the moment of the flick.
+        public var saved: Date?
         public var sent: Date
         /// File ending of the picture data, such as "heic".
         public var format: String
 
-        public init(id: UUID, taken: Date, sent: Date, format: String) {
-            self.id = id; self.taken = taken; self.sent = sent; self.format = format
+        public init(id: UUID, taken: Date, saved: Date?, sent: Date, format: String) {
+            self.id = id; self.taken = taken; self.saved = saved; self.sent = sent; self.format = format
         }
     }
 

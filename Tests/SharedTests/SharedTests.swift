@@ -57,7 +57,7 @@ final class PairingTests: XCTestCase {
 final class MessageTests: XCTestCase {
     private let pairing = Pairing()
     private func shot(_ size: Int = 5_000, sent: Date = .now) -> Shot {
-        Shot(info: .init(id: UUID(), taken: sent, sent: sent, format: "heic"),
+        Shot(info: .init(id: UUID(), taken: sent, saved: sent, sent: sent, format: "heic"),
              picture: Data((0..<size).map { _ in UInt8.random(in: 0...255) }))
     }
 
@@ -110,7 +110,7 @@ final class FrameChannelTests: XCTestCase {
         let up = pair(), down = pair(), pairing = Pairing()
         let phone = FrameChannel(input: down.0, output: up.1), mac = FrameChannel(input: up.0, output: down.1)
         let shots = (0..<3).map { _ in
-            Shot(info: .init(id: UUID(), taken: .now, sent: .now, format: "heic"), picture: Data(repeating: 5, count: 400_000))
+            Shot(info: .init(id: UUID(), taken: .now, saved: .now, sent: .now, format: "heic"), picture: Data(repeating: 5, count: 400_000))
         }
         var received: [Shot] = [], receipts: [UUID] = []
         let done = expectation(description: "receipts"), closed = expectation(description: "closed")
