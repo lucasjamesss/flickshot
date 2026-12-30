@@ -40,8 +40,8 @@ struct PanelView: View {
         } else {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(model.shots, id: \.self) { DragPicture(file: $0, box: CGSize(width: 65, height: 139)) }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
