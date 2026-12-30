@@ -48,7 +48,7 @@ Apple allows no plain download of iPhone apps outside the App Store, so there ar
 - **With Xcode.** Connect and unlock the iPhone, then run the line above with ` -s -- --iphone` at the end. It builds the app,
   installs it and pairs it with your Mac.
 - **Without Xcode.** Install [Flickshot-iPhone.ipa](../../releases/latest) with a sideloading app such as AltStore. Then click the
-  F in the Mac's menu bar, choose the QR symbol and scan the code with the iPhone's Camera.
+  paper plane in the Mac's menu bar, choose the QR symbol and scan the code with the iPhone's Camera.
 
 On the iPhone, allow full access to photos, and Bluetooth. Full-Screen Previews must be off (Settings > General > Screen Capture),
 otherwise iOS shows no thumbnail.

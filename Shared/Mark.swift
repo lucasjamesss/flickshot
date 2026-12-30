@@ -1,39 +1,56 @@
 import CoreGraphics
 
-/// The Flickshot mark: an F. Its stem and top are the corner of a screen, its middle arm is the screenshot that lands there.
-/// The app icons and the menu bar icon are all drawn from this one description, on a square of 100 by 100.
+/// The Flickshot mark: a paper plane leaving a phone.
+///
+/// It is built on one diagonal of 45 degrees through the phone's top right corner. The plane is mirrored across that diagonal,
+/// both openings in the phone are equally long, and the back edges of the plane run parallel to the sides of the phone.
+/// All icons are drawn from this one description. Lengths are measured from that corner, y upwards.
 public enum Mark {
-    static let line: CGFloat = 9
-    static let tile = CGRect(x: 44, y: 35, width: 34, height: 25)
+    static let width: CGFloat = 60, height: CGFloat = 84, corner: CGFloat = 15, line: CGFloat = 9
+    static let opening: CGFloat = 36, wing: CGFloat = 48, nose: CGFloat = 9, slit: CGFloat = 3.2, rounding: CGFloat = 2.4
 
-    /// - slide: 1 has the tile in its place, 0 has it still outside on the right.
-    /// - filled: a solid tile, or only its outline.
+    /// - slide: 1 has the plane in its place, 0 has it still inside the phone.
+    /// - filled: a solid plane, or only its outline.
     public static func draw(in context: CGContext, box: CGRect, color: CGColor, slide: CGFloat = 1, filled: Bool = true) {
-        let unit = min(box.width, box.height) / 100
+        let across = width + line / 2 + nose, tall = height + line / 2 + nose
+        let unit = min(box.width, box.height) / max(across, tall)
         context.saveGState()
-        context.translateBy(x: box.midX - 50 * unit, y: box.midY - 50 * unit)
+        context.translateBy(x: box.midX + (across / 2 - nose) * unit, y: box.midY + (tall / 2 - nose) * unit)
         context.scaleBy(x: unit, y: unit)
         context.setStrokeColor(color)
         context.setFillColor(color)
-        context.setLineWidth(line)
         context.setLineCap(.round)
+        context.setLineJoin(.round)
 
-        let corner = CGMutablePath()
-        corner.move(to: CGPoint(x: 25, y: 12))
-        corner.addLine(to: CGPoint(x: 25, y: 66))
-        corner.addArc(tangent1End: CGPoint(x: 25, y: 88), tangent2End: CGPoint(x: 47, y: 88), radius: 22)
-        corner.addLine(to: CGPoint(x: 77, y: 88))
-        context.addPath(corner)
+        let phone = CGMutablePath()
+        phone.move(to: CGPoint(x: -opening, y: 0))
+        phone.addArc(tangent1End: CGPoint(x: -width, y: 0), tangent2End: CGPoint(x: -width, y: -height), radius: corner)
+        phone.addArc(tangent1End: CGPoint(x: -width, y: -height), tangent2End: CGPoint(x: 0, y: -height), radius: corner)
+        phone.addArc(tangent1End: CGPoint(x: 0, y: -height), tangent2End: CGPoint(x: 0, y: 0), radius: corner)
+        phone.addLine(to: CGPoint(x: 0, y: -opening))
+        context.setLineWidth(line)
+        context.addPath(phone)
         context.strokePath()
 
-        let tile = tile.offsetBy(dx: (1 - slide) * 60, dy: 0)
+        // The plane flies along the diagonal and grows on the way.
+        let size = 0.45 + 0.55 * slide, way = nose - 26 * (1 - slide)
+        context.translateBy(x: way, y: way)
+        context.scaleBy(x: size, y: size)
+        let slope = tan(CGFloat.pi / 8), half = slit / CGFloat(2).squareRoot()
+        let upper = [CGPoint(x: -half / (1 - slope), y: -half * slope / (1 - slope)), CGPoint(x: -wing, y: -wing * slope),
+                     CGPoint(x: -wing * slope - half, y: -wing * slope)]
+        let lower = upper.map { CGPoint(x: $0.y, y: $0.x) }
         if filled {
-            context.addPath(CGPath(roundedRect: tile, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil))
-            context.fillPath()
+            context.setLineWidth(rounding)
+            for side in [upper, lower] {
+                context.addLines(between: side)
+                context.closePath()
+                context.drawPath(using: .fillStroke)
+            }
         } else {
-            let thin: CGFloat = 6
-            context.setLineWidth(thin)
-            context.addPath(CGPath(roundedRect: tile.insetBy(dx: thin / 2, dy: thin / 2), cornerWidth: 5, cornerHeight: 5, transform: nil))
+            context.setLineWidth(5)
+            context.addLines(between: [.zero, upper[1], CGPoint(x: -wing * slope, y: -wing * slope), lower[1]])
+            context.closePath()
             context.strokePath()
         }
         context.restoreGState()

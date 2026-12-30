@@ -15,7 +15,7 @@ pkill -x Flickshot || true
 mkdir -p ~/Applications
 ditto "$work/Flickshot.app" ~/Applications/Flickshot.app
 open ~/Applications/Flickshot.app
-echo "Flickshot is in your menu bar: look for the F."
+echo "Flickshot is in your menu bar: look for the paper plane."
 
 if [[ "$1" == --iphone ]]; then
   xcodebuild -version > /dev/null 2>&1 || { echo "The iPhone app needs Xcode, free in the App Store. Install and open it once, then run this again."; exit 1; }

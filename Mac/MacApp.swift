@@ -56,7 +56,7 @@ final class MacApp: NSObject, NSApplicationDelegate {
             }
             DispatchQueue.main.async { [self] in
                 corner.show(file, preview)
-                slideTile()
+                flyPlane()
             }
             let stored = shelf.keep(shot, as: file)
             let shots = shelf.latest(3)
@@ -71,12 +71,12 @@ final class MacApp: NSObject, NSApplicationDelegate {
         logger.notice("state: \(state.text, privacy: .public)")
         if state == .connected { model.page = .home }
         model.state = state
-        // A solid tile means connected, an outline means not.
+        // A solid plane means connected, an outline means not.
         statusItem.button?.image = .mark(size: 18, filled: state == .connected)
     }
 
-    /// The tile in the menu bar icon flies in once, as the screenshot just did.
-    private func slideTile() {
+    /// The plane in the menu bar icon flies out once, as the screenshot just did.
+    private func flyPlane() {
         let steps = 14
         for step in 0...steps {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 0.025) { [weak self] in
