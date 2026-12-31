@@ -1,4 +1,4 @@
-# <img src="docs/icon.png" width="44" align="top" alt=""> Flickshot
+<h1><img src=".github/banner.png" width="100%" alt="Flickshot: swipe an iPhone screenshot onto your Mac"></h1>
 
 <img src="docs/panel.png" width="290" align="right" alt="The Flickshot panel with the last three screenshots">
 
